@@ -26,7 +26,7 @@ public class Main {
 		LOGGER.debug("java version {}", System.getProperty("java.version"));
 		LOGGER.debug("jvm max memory {}", Runtime.getRuntime().maxMemory());
 
-		VersionHandler.init();
+		VersionHandler.init(null);
 		ParamExecutor ex = new ParamExecutor(args);
 		Future<Boolean> future = ex.run();
 		if (future != null && future.get()) {

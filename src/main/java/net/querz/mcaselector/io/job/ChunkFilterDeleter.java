@@ -85,6 +85,7 @@ public final class ChunkFilterDeleter {
 					LOGGER.debug("nothing to delete in {}, not saving", getRegionDirectories().getLocationAsFileName());
 				}
 			} catch (Exception ex) {
+              ex.printStackTrace();
 				progressChannel.incrementProgress(getRegionDirectories().getLocationAsFileName());
 				LOGGER.warn("error deleting chunk indices in {}", getRegionDirectories().getLocationAsFileName());
 			}

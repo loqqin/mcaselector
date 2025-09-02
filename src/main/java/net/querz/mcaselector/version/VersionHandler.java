@@ -13,9 +13,9 @@ public final class VersionHandler {
 
 	private static final Map<Class<?>, TreeMap<Integer, Object>> implementations = new HashMap<>();
 
-	public static void init() {
+	public static void init(ClassLoader classLoader) {
 		// initialize all implementations
-		for (Class<?> clazz : ClassIndex.getAnnotated(MCVersionImplementation.class)) {
+		for (Class<?> clazz : classLoader == null ? ClassIndex.getAnnotated(MCVersionImplementation.class) : ClassIndex.getAnnotated(MCVersionImplementation.class, classLoader)) {
 			Class<?> interfaceClass = null;
 			Class<?> superClass = clazz;
 			while (interfaceClass == null && superClass != null) {
