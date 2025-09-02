@@ -24,6 +24,9 @@ public final class Logging {
 	private static String logLevel = INFO;
 
 	public static void setLogLevel(String logLevel) {
+      if (true) {
+        return;
+      }
 		Logging.logLevel = logLevel;
 		LoggerContext ctx = (LoggerContext) LogManager.getContext(LogManager.class.getClassLoader(), false);
 		Configuration config = ctx.getConfiguration();
@@ -37,11 +40,11 @@ public final class Logging {
 	}
 
 	public static void updateThreadContext() {
-		ThreadContext.put(dynamicLogLevelKey, logLevel);
+//		ThreadContext.put(dynamicLogLevelKey, logLevel);
 	}
 
 	public static void setLogDir(File dir) {
-		System.setProperty("logDir", dir.getAbsolutePath());
+//		System.setProperty("logDir", dir.getAbsolutePath());
 	}
 
 	private static Level fromString(String level) {
