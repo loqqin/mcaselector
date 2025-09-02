@@ -23,8 +23,6 @@ public final class ChunkFilterDeleter {
 
 	public static void deleteFilter(GroupFilter filter, WorldConfig worldConfig, Selection selection, Progress progressChannel, boolean headless) {
 		WorldDirectories wd = worldConfig.getWorldDirs();
-      System.out.println("wd = " + (wd));
-      System.out.println("wd.getRegion() = " + (wd.getRegion()));
 		RegionDirectories[] rd = wd.listRegions(selection);
 		if (rd == null || rd.length == 0) {
 			if (headless) {
