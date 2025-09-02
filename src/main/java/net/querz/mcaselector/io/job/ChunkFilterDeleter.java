@@ -1,6 +1,7 @@
 package net.querz.mcaselector.io.job;
 
 import net.querz.mcaselector.config.ConfigProvider;
+import net.querz.mcaselector.config.WorldConfig;
 import net.querz.mcaselector.filter.filters.GroupFilter;
 import net.querz.mcaselector.io.JobHandler;
 import net.querz.mcaselector.io.RegionDirectories;
@@ -20,8 +21,10 @@ public final class ChunkFilterDeleter {
 
 	private ChunkFilterDeleter() {}
 
-	public static void deleteFilter(GroupFilter filter, Selection selection, Progress progressChannel, boolean headless) {
-		WorldDirectories wd = ConfigProvider.WORLD.getWorldDirs();
+	public static void deleteFilter(GroupFilter filter, WorldConfig worldConfig, Selection selection, Progress progressChannel, boolean headless) {
+		WorldDirectories wd = worldConfig.getWorldDirs();
+      System.out.println("wd = " + (wd));
+      System.out.println("wd.getRegion() = " + (wd.getRegion()));
 		RegionDirectories[] rd = wd.listRegions(selection);
 		if (rd == null || rd.length == 0) {
 			if (headless) {
@@ -32,7 +35,7 @@ public final class ChunkFilterDeleter {
 			return;
 		}
 
-		JobHandler.clearQueues();
+//		JobHandler.clearQueues();
 
 		progressChannel.setMax(rd.length);
 		progressChannel.updateProgress(rd[0].getLocationAsFileName(), 0);

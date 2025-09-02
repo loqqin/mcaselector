@@ -241,6 +241,7 @@ public final class JobHandler {
 
 		public void cancel() {
 			try {
+              System.out.println("job cancel " + job + " " + job.getRegionDirectories().getLocationAsFileName());
 				job.cancel();
 			} finally {
 				synchronized (lock) {

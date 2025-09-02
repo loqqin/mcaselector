@@ -778,8 +778,8 @@ public final class ParamExecutor {
 	// modes
 
 	private void select(FutureTask<Boolean> future) throws ParseException {
-		ConfigProvider.WORLD = new WorldConfig();
-		ConfigProvider.WORLD.setWorldDirs(parseWorldDirectories(""));
+		worldConfig = new WorldConfig();
+		worldConfig.setWorldDirs(parseWorldDirectories(""));
 		File output = parseFileAndCreateParentDirectories("output", "csv");
 		GroupFilter query = parseQuery(true);
 		Selection selectionData = loadSelection(false, false);
@@ -797,8 +797,8 @@ public final class ParamExecutor {
 	}
 
 	private void export(FutureTask<Boolean> future) throws ParseException {
-		ConfigProvider.WORLD = new WorldConfig();
-		ConfigProvider.WORLD.setWorldDirs(parseWorldDirectories(""));
+		worldConfig = new WorldConfig();
+		worldConfig.setWorldDirs(parseWorldDirectories(""));
 		WorldDirectories output = parseAndCreateWorldDirectories("output");
 		GroupFilter query = parseQuery(false);
 		Selection selection = loadSelection(false, false);
@@ -819,8 +819,8 @@ public final class ParamExecutor {
 	}
 
 	private void imp(FutureTask<Boolean> future) throws ParseException {
-		ConfigProvider.WORLD = new WorldConfig();
-		ConfigProvider.WORLD.setWorldDirs(parseWorldDirectories(""));
+		worldConfig = new WorldConfig();
+		worldConfig.setWorldDirs(parseWorldDirectories(""));
 		WorldDirectories source = parseWorldDirectories("source");
 		int offsetX = parseInt("x-offset", 0);
 		int offsetY = parseInt("y-offset", 0, -24, 24);
@@ -851,9 +851,11 @@ public final class ParamExecutor {
 		}
 	}
 
+    public WorldConfig worldConfig;
+
 	private void delete(FutureTask<Boolean> future) throws ParseException {
-		ConfigProvider.WORLD = new WorldConfig();
-		ConfigProvider.WORLD.setWorldDirs(parseWorldDirectories(""));
+       worldConfig = new WorldConfig();
+      worldConfig.setWorldDirs(parseWorldDirectories(""));
 		GroupFilter query = parseQuery(false);
 		Selection selection = loadSelection(false, false);
 
@@ -865,17 +867,17 @@ public final class ParamExecutor {
 
 		if (query != null) {
 			runBefore(query);
-			ChunkFilterDeleter.deleteFilter(query, selection, progress, true);
+			ChunkFilterDeleter.deleteFilter(query,worldConfig, selection, progress, true);
 		} else if (selection != null) {
-			SelectionDeleter.deleteSelection(selection, progress);
+			SelectionDeleter.deleteSelection(selection, worldConfig, progress);
 		} else {
 			throw new ParseException("missing --query and/or --selection parameter");
 		}
 	}
 
 	private void change(FutureTask<Boolean> future) throws ParseException {
-		ConfigProvider.WORLD = new WorldConfig();
-		ConfigProvider.WORLD.setWorldDirs(parseWorldDirectories(""));
+		worldConfig = new WorldConfig();
+      worldConfig.setWorldDirs(parseWorldDirectories(""));
 		Selection selection = loadSelection(false, false);
 		boolean force = line.hasOption("force");
 		List<Field<?>> fields = parseFields(true);
@@ -891,14 +893,14 @@ public final class ParamExecutor {
 	}
 
 	private void cache(FutureTask<Boolean> future) throws ParseException, ExecutionException, InterruptedException {
-		ConfigProvider.WORLD = new WorldConfig();
-		ConfigProvider.WORLD.setWorldDirs(parseWorldDirectories(""));
+      worldConfig = new WorldConfig();
+      worldConfig.setWorldDirs(parseWorldDirectories(""));
 		if (!CLIJFX.hasJavaFX()) {
 			throw new ParseException("no JavaFX installation found");
 		}
 
 		File output = parseDirAndCreate("output");
-		ConfigProvider.WORLD.setCacheDir(output);
+      worldConfig.setCacheDir(output);
 		Integer zoomLevel = parseZoomLevel();
 
 		CLIJFX.launch();
@@ -910,15 +912,15 @@ public final class ParamExecutor {
 	}
 
 	private void image(FutureTask<Boolean> future) throws ParseException, ExecutionException, InterruptedException {
-		ConfigProvider.WORLD = new WorldConfig();
-		ConfigProvider.WORLD.setWorldDirs(parseWorldDirectories(""));
+		worldConfig = new WorldConfig();
+		worldConfig.setWorldDirs(parseWorldDirectories(""));
 		if (!CLIJFX.hasJavaFX()) {
 			throw new ParseException("no JavaFX installation found");
 		}
 
 		File output = parseFileAndCreateParentDirectories("output", "png");
 		Selection selection = loadSelection(false, true);
-		SelectionData data = new SelectionData(selection, ConfigProvider.WORLD.getWorldDirs());
+		SelectionData data = new SelectionData(selection, worldConfig.getWorldDirs());
 		if (data.getWidth() *  16 * data.getHeight() * 16 > Integer.MAX_VALUE) {
 			throw new ParseException(String.format("dimensions of %dx%d too large to generate an image", data.getWidth() * 16, data.getHeight() * 16));
 		}
@@ -937,12 +939,12 @@ public final class ParamExecutor {
 		boolean renderWaterShade = parseBoolean("render-water-shade", false, !renderCaves && !renderLayerOnly);
 		boolean renderHeightShade = parseBoolean("render-height-shade", false, true);
 
-		ConfigProvider.WORLD.setRenderHeight(renderHeight);
-		ConfigProvider.WORLD.setRenderCaves(renderCaves);
-		ConfigProvider.WORLD.setRenderLayerOnly(renderLayerOnly);
-		ConfigProvider.WORLD.setShade(renderShade);
-		ConfigProvider.WORLD.setShadeWater(renderWaterShade);
-		ConfigProvider.WORLD.setShadeAltitude(renderHeightShade);
+		worldConfig.setRenderHeight(renderHeight);
+		worldConfig.setRenderCaves(renderCaves);
+		worldConfig.setRenderLayerOnly(renderLayerOnly);
+		worldConfig.setShade(renderShade);
+		worldConfig.setShadeWater(renderWaterShade);
+		worldConfig.setShadeAltitude(renderHeightShade);
 
 		CLIJFX.launch();
 
@@ -977,7 +979,7 @@ public final class ParamExecutor {
 			try {
 				Overlay overlay = new OverlayParser(type, min, max, additionalData, minHue, maxHue).parse();
 				overlayPool = new OverlayPool(null);
-				overlayPool.switchTo(new File(ConfigProvider.WORLD.getCacheDir(), "cache").toString());
+				overlayPool.switchTo(new File(worldConfig.getCacheDir(), "cache").toString());
 				overlayPool.setParser(overlay);
 			} catch (Exception ex) {
 				throw new ParseException(ex.getMessage());

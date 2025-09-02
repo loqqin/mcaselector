@@ -184,7 +184,7 @@ public class OptionBar extends BorderPane {
 		exportSelection.setOnAction(e -> DialogHelper.exportSelection(tileMap, primaryStage));
 		exportImage.setOnAction(e -> DialogHelper.generateImageFromSelection(tileMap, primaryStage));
 		clearSelectionCache.setOnAction(e -> CacheHelper.clearSelectionCache(tileMap));
-		filterChunks.setOnAction(e -> DialogHelper.filterChunks(tileMap, primaryStage));
+//		filterChunks.setOnAction(e -> DialogHelper.filterChunks(tileMap, primaryStage));
 		changeFields.setOnAction(e -> DialogHelper.changeFields(tileMap, primaryStage));
 		editNBT.setOnAction(e -> DialogHelper.editNBT(tileMap, primaryStage));
 		swapChunks.setOnAction(e -> DialogHelper.swapChunks(tileMap, primaryStage));

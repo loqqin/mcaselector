@@ -2,6 +2,7 @@ package net.querz.mcaselector.io.job;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import net.querz.mcaselector.config.ConfigProvider;
+import net.querz.mcaselector.config.WorldConfig;
 import net.querz.mcaselector.io.FileHelper;
 import net.querz.mcaselector.io.JobHandler;
 import net.querz.mcaselector.io.RegionDirectories;
@@ -21,7 +22,7 @@ public final class SelectionDeleter {
 
 	private SelectionDeleter() {}
 
-	public static void deleteSelection(Selection selection, Progress progressChannel) {
+	public static void deleteSelection(Selection selection, WorldConfig worldConfig, Progress progressChannel) {
 		if (selection.isEmpty()) {
 			progressChannel.done("no selection");
 			return;
@@ -31,7 +32,7 @@ public final class SelectionDeleter {
 
 		progressChannel.setMessage("preparing");
 
-		Selection trueSelection = selection.getTrueSelection(ConfigProvider.WORLD.getWorldDirs());
+		Selection trueSelection = selection.getTrueSelection(worldConfig.getWorldDirs());
 
 		progressChannel.setMax(trueSelection.size());
 

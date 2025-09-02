@@ -103,7 +103,7 @@ public class DialogHelper {
 							}
 							CancellableProgressDialog c = new CancellableProgressDialog(Translation.DIALOG_PROGRESS_TITLE_DELETING_FILTERED_CHUNKS, primaryStage);
 							c.showProgressBar(t -> ChunkFilterDeleter.deleteFilter(
-								r.filter(),
+								r.filter(),null,
 								r.selectionOnly() ? tileMap.getSelection() : null,
 								t,
 								false
@@ -238,7 +238,7 @@ public class DialogHelper {
 		result.ifPresent(r -> {
 			if (r == ButtonType.OK) {
 				new CancellableProgressDialog(Translation.DIALOG_PROGRESS_TITLE_DELETING_SELECTION, primaryStage)
-						.showProgressBar(t -> SelectionDeleter.deleteSelection(tileMap.getSelection(), t));
+						.showProgressBar(t -> SelectionDeleter.deleteSelection(tileMap.getSelection(), ConfigProvider.WORLD, t));
 				CacheHelper.clearSelectionCache(tileMap);
 				tileMap.clear();
 				tileMap.clearSelection();
