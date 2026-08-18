@@ -1,5 +1,6 @@
 package net.querz.mcaselector.tile;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
@@ -21,6 +22,7 @@ import net.querz.mcaselector.version.ChunkRenderer;
 import net.querz.mcaselector.version.ColorMapping;
 import net.querz.mcaselector.version.Helper;
 import net.querz.mcaselector.version.VersionHandler;
+import net.querz.mcaselector.version.mapping.registry.StructureRegistry;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -76,6 +78,25 @@ public final class TileImage {
 		}
 	}
 
+	public static void drawStructures(GraphicsContext ctx, Tile tile, float scale, Point2f offset) {
+		if (tile != null && tile.structures != null) {
+			for (Long2ObjectMap.Entry<String[]> e : tile.structures.long2ObjectEntrySet()) {
+				for (String structure : e.getValue()) {
+					Image icon = StructureRegistry.getIcon(structure, scale);
+					if (icon == null) {
+						continue;
+					}
+					Point2i absChunk = new Point2i(e.getLongKey());
+					Point2i relChunk = absChunk.asRelativeChunk().chunkToBlock().add(Tile.CHUNK_SIZE / 2);
+					ctx.drawImage(icon,
+							relChunk.getX() / scale + offset.getX() - icon.getWidth() / 2.0,
+							relChunk.getZ() / scale + offset.getY() - icon.getHeight() / 2.0);
+					break;
+				}
+			}
+		}
+	}
+
 	static void createMarkedChunksImage(Tile tile, ChunkSet selection) {
 		if (selection == null) {
 			tile.markedChunksImage = null;
@@ -93,6 +114,21 @@ public final class TileImage {
 
 		tile.markedChunksImage = wImage;
 	}
+
+    public static Image generateImageFromChunkSet(ChunkSet chunkSet) {
+        int[] pixels = new int[1024];
+		int color = ConfigProvider.WORLD.getZoomLevelLODColor().toInt();
+        for (int i = 0; i < 1024; i++) {
+            if (chunkSet.get(i)) {
+                pixels[i] = color;
+            }
+        }
+
+        WritableImage finalImage = new WritableImage(Tile.SIZE_IN_CHUNKS, Tile.SIZE_IN_CHUNKS);
+        PixelWriter writer = finalImage.getPixelWriter();
+        writer.setPixels(0, 0, Tile.SIZE_IN_CHUNKS, Tile.SIZE_IN_CHUNKS, PixelFormat.getIntArgbPreInstance(), pixels,  0, Tile.SIZE_IN_CHUNKS);
+        return finalImage;
+    }
 
 	public static Image generateImage(RegionMCAFile mcaFile, int scale) {
 
@@ -183,10 +219,12 @@ public final class TileImage {
 			for (int cx = 0; cx < Tile.CHUNK_SIZE; cx += scale) {
 				for (int cz = 0; cz < Tile.CHUNK_SIZE; cz += scale) {
 					int srcIndex = cz * Tile.CHUNK_SIZE + cx;
-					int dstIndex = (z + cz / scale) * Tile.SIZE / scale + (x + cx / scale);
+					int dstIndex = (z + cz / scale) * (Tile.SIZE / scale) + (x + cx / scale);
 					pixelBuffer[dstIndex] = corruptedChunkOverlay[srcIndex];
 					terrainHeights[dstIndex] = 64;
-					waterHeights[dstIndex] = 64;
+					if (waterHeights != null) {
+						waterHeights[dstIndex] = 64;
+					}
 				}
 			}
 		}

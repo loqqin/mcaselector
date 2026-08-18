@@ -13,10 +13,18 @@ applicationVersion=$(ReadGradleProperty 'version')
 # update README.md
 sed -i -E "s/<!--vs-->[0-9]+\.[0-9]+(\.[0-9]+)?<!--ve-->/<!--vs-->$applicationVersion<!--ve-->/g" 'README.md'
 sed -i -E "s/download\/[0-9]+\.[0-9]+(\.[0-9]+)?/download\/$applicationVersion/g" 'README.md'
+sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?-setup\.exe/mcaselector-$applicationVersion-setup.exe/g" 'README.md'
+sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?-x64\.dmg/mcaselector-$applicationVersion-x64.dmg/g" 'README.md'
+sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?-aarch64\.dmg/mcaselector-$applicationVersion-aarch64.dmg/g" 'README.md'
+sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?-x64\.deb/mcaselector-$applicationVersion-x64.deb/g" 'README.md'
+sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?-aarch64\.deb/mcaselector-$applicationVersion-aarch64.deb/g" 'README.md'
+sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?-x64\.rpm/mcaselector-$applicationVersion-x64.rpm/g" 'README.md'
+sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?-aarch64\.rpm/mcaselector-$applicationVersion-aarch64.rpm/g" 'README.md'
 sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?\.jar/mcaselector-$applicationVersion.jar/g" 'README.md'
 
 # update GitHub workflows
 sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?\.jar/mcaselector-$applicationVersion.jar/g" '.github/workflows/release.yml'
+sed -i -E "s/mcaselector-[0-9]+\.[0-9]+(\.[0-9]+)?-/mcaselector-$applicationVersion-/g" '.github/workflows/release.yml'
 sed -i -E "s/echo -n [0-9]+\.[0-9]+(\.[0-9]+)?/echo -n $applicationVersion/g" '.github/workflows/release.yml'
 sed -i -E "s/Automated version update to [0-9]+\.[0-9]+(\.[0-9]+)?/Automated version update to $applicationVersion/g" '.github/workflows/release.yml'
 
@@ -28,18 +36,9 @@ Len() {
   echo "${#res}"
 }
 
-# update installer/res/resource.rc
-if [ $(Len $applicationVersion) = 2 ]; then
-  sed -i -E "s/[0-9]+\.[0-9]+\.[0-9]+\.0/$applicationVersion.0/g" 'installer/res/resource.rc'
-  sed -i -E "s/[0-9]+,[0-9]+,[0-9]+,0/$(echo "$applicationVersion" | sed -r 's/\./,/g'),0/g" 'installer/res/resource.rc'
-else
-  sed -i -E "s/[0-9]+\.[0-9]+\.[0-9]+\.0/$applicationVersion.0.0/g" 'installer/res/resource.rc'
-  sed -i -E "s/[0-9]+,[0-9]+,[0-9]+,0/$(echo "$applicationVersion" | sed -r 's/\./,/g'),0,0/g" 'installer/res/resource.rc'
-fi
-
-sed -i -E 's/"[0-9]+\.[0-9]+(\.[0-9]+)?\\0"/"'$applicationVersion'\\0"/g' 'installer/res/resource.rc'
+# update mcaselector.desktop
+sed -i -E "s/Version=[0-9]+\.[0-9]+(\.[0-9]+)?/Version=$applicationVersion/g" 'installer/linux/mcaselector.desktop'
 
 # update copyright year
-sed -i -E "s/© *2018 *- *[0-9]{4}/© 2018 - $(date +%Y)/g" 'installer/res/resource.rc'
 sed -i -E "s/© *2018 *- *[0-9]{4}/© 2018 - $(date +%Y)/g" 'gradle.properties'
 sed -i -E "s/Copyright *\(c\) *2018 *- *[0-9]{4}/Copyright (c) 2018 - $(date +%Y)/g" 'LICENSE'

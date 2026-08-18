@@ -2,6 +2,7 @@ package net.querz.mcaselector.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import it.unimi.dsi.fastutil.objects.*;
 import net.querz.mcaselector.config.adapter.ColorAdapter;
 import net.querz.mcaselector.config.adapter.FileAdapter;
 import net.querz.mcaselector.config.adapter.LocaleAdapter;
@@ -10,6 +11,8 @@ import net.querz.mcaselector.logging.GsonNamingStrategy;
 import net.querz.mcaselector.logging.Logging;
 import net.querz.mcaselector.text.Translation;
 import net.querz.mcaselector.ui.Color;
+import net.querz.mcaselector.util.property.MSWindowsRegistry;
+import net.querz.mcaselector.version.mapping.registry.StructureRegistry;
 import java.io.File;
 import java.lang.reflect.Modifier;
 import java.util.*;
@@ -38,6 +41,10 @@ public class GlobalConfig extends Config {
 	public static final int DEFAULT_MAX_LOADED_FILES = 1;
 	public static final boolean DEFAULT_DEBUG = false;
 	public static final String DEFAULT_MC_SAVES_DIR = FileHelper.getMCSavesDir();
+	public static final boolean DEFAULT_SHOW_CHUNK_GRID = true;
+	public static final boolean DEFAULT_SHOW_REGION_GRID = true;
+	public static final boolean DEFAULT_SHOW_COORDINATES = false;
+	public static final String DEFAULT_COORDINATE_STYLE = "DYNAMIC";
 
 	// attributes
 	private Locale locale = DEFAULT_LOCALE;
@@ -48,14 +55,37 @@ public class GlobalConfig extends Config {
 	private int writeThreads = DEFAULT_WRITE_THREADS;
 	private int maxLoadedFiles = DEFAULT_MAX_LOADED_FILES;
 	private String mcSavesDir = DEFAULT_MC_SAVES_DIR;
+	private boolean showChunkGrid = DEFAULT_SHOW_CHUNK_GRID;
+	private boolean showRegionGrid = DEFAULT_SHOW_REGION_GRID;
+	private boolean showCoordinates = DEFAULT_SHOW_COORDINATES;
+	private String coordinateStyle = DEFAULT_COORDINATE_STYLE;
 	private boolean debug = DEFAULT_DEBUG;
-	private TreeMap<Long, RecentWorld> recentWorlds = new TreeMap<>();
-	private RecentFiles recentFilterScripts = new RecentFiles();
-	private RecentFiles recentChangeScripts = new RecentFiles();
-	private RecentFiles recentOverlayScripts = new RecentFiles();
+	private final TreeMap<Long, RecentWorld> recentWorlds = new TreeMap<>();
+	private final RecentFiles recentFilterScripts = new RecentFiles();
+	private final RecentFiles recentChangeScripts = new RecentFiles();
+	private final RecentFiles recentOverlayScripts = new RecentFiles();
 	private TempScript filterScript = new TempScript(null, false, "");
 	private TempScript changeScript = new TempScript(null, false, "");
 	private TempScript overlayScript = new TempScript(null, false, "");
+	private Object2BooleanRBTreeMap<String> structureIcons = new Object2BooleanRBTreeMap<>(String::compareTo);
+
+	public GlobalConfig() {}
+
+	private GlobalConfig(GlobalConfig globalConfig) {
+		this.locale = globalConfig.locale;
+		this.regionSelectionColor = globalConfig.regionSelectionColor;
+		this.chunkSelectionColor = globalConfig.chunkSelectionColor;
+		this.pasteChunksColor = globalConfig.pasteChunksColor;
+		this.processThreads = globalConfig.processThreads;
+		this.writeThreads = globalConfig.writeThreads;
+		this.maxLoadedFiles = globalConfig.maxLoadedFiles;
+		this.mcSavesDir = globalConfig.mcSavesDir;
+		this.showChunkGrid = globalConfig.showChunkGrid;
+		this.showRegionGrid = globalConfig.showRegionGrid;
+		this.showCoordinates = globalConfig.showCoordinates;
+		this.coordinateStyle = globalConfig.coordinateStyle;
+		this.debug = globalConfig.debug;
+	}
 
 	public Locale getLocale() {
 		return locale;
@@ -120,6 +150,38 @@ public class GlobalConfig extends Config {
 
 	public void setMcSavesDir(String mcSavesDir) {
 		this.mcSavesDir = mcSavesDir;
+	}
+
+	public boolean showChunkGrid() {
+		return showChunkGrid;
+	}
+
+	public void setShowChunkGrid(boolean showChunkGrid) {
+		this.showChunkGrid = showChunkGrid;
+	}
+
+	public boolean showRegionGrid() {
+		return showRegionGrid;
+	}
+
+	public void setShowRegionGrid(boolean showRegionGrid) {
+		this.showRegionGrid = showRegionGrid;
+	}
+
+	public boolean showCoordinates() {
+		return showCoordinates;
+	}
+
+	public void setShowCoordinates(boolean showCoordinates) {
+		this.showCoordinates = showCoordinates;
+	}
+
+	public String getCoordinateStyle() {
+		return coordinateStyle;
+	}
+
+	public void setCoordinateStyle(String coordinateStyle) {
+		this.coordinateStyle = coordinateStyle;
 	}
 
 	public boolean getDebug() {
@@ -205,6 +267,14 @@ public class GlobalConfig extends Config {
 		this.overlayScript = overlayScript;
 	}
 
+	public Object2BooleanRBTreeMap<String> getStructureIcons() {
+		return structureIcons;
+	}
+
+	public void setStructureIcons(Object2BooleanRBTreeMap<String> structureIcons) {
+		this.structureIcons = structureIcons;
+	}
+
 	@Override
 	public void save() {
 		save(gsonInstance, BASE_CONFIG_FILE);
@@ -213,10 +283,17 @@ public class GlobalConfig extends Config {
 	public static GlobalConfig load() {
 		String json = loadString(BASE_CONFIG_FILE);
 		if (json == null) {
-			return new GlobalConfig();
+			GlobalConfig newGlobalConfig = new GlobalConfig();
+			String lang = MSWindowsRegistry.getValue("Language");
+			Locale locale = LocaleAdapter.parse(lang);
+			if (Translation.isLanguageAvailable(locale)) {
+				newGlobalConfig.setLocale(locale);
+			}
+			return newGlobalConfig;
 		}
 		GlobalConfig cfg = gsonInstance.fromJson(json, GlobalConfig.class);
 		cfg.setDebug(cfg.getDebug()); // trigger potential change in debug level
+		StructureRegistry.forEachDisplayName((d, i) -> cfg.structureIcons.putIfAbsent(i.id(), true));
 		return cfg;
 	}
 
@@ -241,9 +318,30 @@ public class GlobalConfig extends Config {
 	public record RecentWorld(File recentWorld, List<File> dimensionDirectories) {
 
 		private static final Pattern dimensionFolderPattern = Pattern.compile("^DIM-?\\d+$");
+		private static final String[] parents = new String[]{"dimensions", "minecraft"};
 
 		@Override
 		public String toString() {
+			// check if parent directories match world folder structure
+			StringBuilder parentPath = new StringBuilder();
+			File check = recentWorld.getParentFile();
+			int i = parents.length - 1;
+			for (; i >= -1; i--) {
+				if (check == null) {
+					break;
+				}
+				parentPath.insert(0, check.getName() + File.separator);
+				if (i >= 0 && !check.getName().equals(parents[i])) {
+					break;
+				}
+				check = check.getParentFile();
+			}
+
+			// this is dimensions/minecraft folder structure
+			if (i < 0) {
+				return parentPath + recentWorld.getName();
+			}
+
 			String name = recentWorld.getName();
 			if (dimensionFolderPattern.matcher(name).matches()) {
 				File parent = recentWorld.getParentFile();
@@ -254,6 +352,10 @@ public class GlobalConfig extends Config {
 			}
 			return name;
 		}
+	}
+
+	public GlobalConfig copyForSettings() {
+		return new GlobalConfig(this);
 	}
 
 	public record TempScript(File file, boolean saved, String text) {}

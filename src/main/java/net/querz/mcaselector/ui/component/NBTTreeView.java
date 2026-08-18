@@ -6,8 +6,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.*;
-import javafx.scene.control.Button;
-import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
@@ -15,6 +13,7 @@ import javafx.scene.input.*;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
+import net.querz.mcaselector.util.validation.OSHelper;
 import net.querz.nbt.*;
 import java.io.*;
 import java.util.*;
@@ -494,7 +493,7 @@ public class NBTTreeView extends TreeView<NBTTreeView.NamedTag> {
 		private TextField value;
 		private Button edit; // for array types, show edit button instead of value text field that opens array editor
 
-		private static final boolean noDragviewOffset = System.getProperty("os.name").toLowerCase().contains("win");
+		private static final boolean noDragviewOffset = OSHelper.isWindows();
 		private static final String nameFieldCssClass = "name-text-field";
 		private static final String valueFieldCssClass = "value-text-field";
 		private static final String editButtonCssClass = "edit-button";
@@ -788,7 +787,7 @@ public class NBTTreeView extends TreeView<NBTTreeView.NamedTag> {
 				return;
 			}
 
-			// ignore if this item is inside a compound tag and we try to drop it into itself
+			// ignore if this item is inside a compound tag, and we try to drop it into itself
 			if (!getItem().isRoot() && !getItem().isContainerType()
 					&& getItem().parent.getType() == COMPOUND && getItem().parent == dragItem.getValue().parent) {
 				event.consume();

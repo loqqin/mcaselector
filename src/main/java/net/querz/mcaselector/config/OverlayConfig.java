@@ -46,7 +46,9 @@ public class OverlayConfig extends Config {
 		}
 		Overlay[] overlays = gsonInstance.fromJson(json, Overlay[].class);
 		OverlayConfig cfg = new OverlayConfig();
-		cfg.overlays = Arrays.asList(overlays);
+		if (overlays != null) {
+			cfg.overlays = Arrays.asList(overlays);
+		}
 		return cfg;
 	}
 
@@ -56,7 +58,7 @@ public class OverlayConfig extends Config {
 		GsonBuilder builder = new GsonBuilder();
 		builder.serializeNulls();
 		builder.setFieldNamingStrategy(new GsonNamingStrategy());
-		builder.registerTypeAdapter(Overlay.class, new OverlayAdapter());
+		builder.registerTypeHierarchyAdapter(Overlay.class, new OverlayAdapter());
 		toStringGsonInstance = builder.create();
 	}
 

@@ -2,7 +2,7 @@ package net.querz.mcaselector.config;
 
 import com.google.gson.Gson;
 import net.querz.mcaselector.logging.Logging;
-import net.querz.mcaselector.util.math.Bits;
+import net.querz.mcaselector.util.validation.OSHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import java.io.File;
@@ -18,6 +18,7 @@ public abstract class Config {
 	public static final File BASE_CACHE_DIR;
 	public static final File BASE_LOG_DIR;
 	public static final File BASE_CONFIG_FILE;
+	public static final File BASE_DEFAULT_WORLD_CONFIG_FILE;
 	public static final File BASE_OVERLAYS_FILE;
 
 	static {
@@ -33,39 +34,50 @@ public abstract class Config {
 				path = jarFile.getParent();
 			}
 		} catch (Exception ex) {
+			//noinspection CallToPrintStackTrace
 			ex.printStackTrace();
 		}
 		BASE_DIR = new File(path);
 
-		String osName = System.getProperty("os.name").toLowerCase();
-		if (osName.contains("mac")) {
-			BASE_CACHE_DIR = new File(System.getProperty("user.home"), "Library/Caches/mcaselector");
-			BASE_LOG_DIR = new File(System.getProperty("user.home"), "Library/Logs/mcaselector");
-			BASE_CONFIG_FILE = new File(System.getProperty("user.home"), "Library/Application Support/mcaselector/settings.json");
-			BASE_OVERLAYS_FILE = new File(System.getProperty("user.home"), "Library/Application Support/mcaselector/overlays.json");
-		} else if (osName.contains("windows")) {
-			BASE_CACHE_DIR = getEnvFilesWithDefault(BASE_DIR.getAbsolutePath(), "mcaselector/cache", ';', "LOCALAPPDATA");
-			BASE_LOG_DIR = getEnvFilesWithDefault(BASE_DIR.getAbsolutePath(), "mcaselector/log", ';', "LOCALAPPDATA");
-			BASE_CONFIG_FILE = getEnvFilesWithDefault(BASE_DIR.getAbsolutePath(), "mcaselector/settings.json", ';', "LOCALAPPDATA");
-			BASE_OVERLAYS_FILE = getEnvFilesWithDefault(BASE_DIR.getAbsolutePath(), "mcaselector/overlays.json", ';', "LOCALAPPDATA");
-		} else {
-			BASE_CACHE_DIR = getEnvFilesWithDefault("~/.cache", "mcaselector", ':', "XDG_CACHE_HOME", "XDG_CACHE_DIRS");
-			BASE_LOG_DIR = getEnvFilesWithDefault("~/.local/share", "mcaselector/log", ':', "XDG_DATA_HOME", "XDG_DATA_DIRS");
-			BASE_CONFIG_FILE = getEnvFilesWithDefault("~/.mcaselector", "mcaselector/settings.json", ':', "XDG_CONFIG_HOME", "XDG_CONFIG_DIRS");
-			BASE_OVERLAYS_FILE = getEnvFilesWithDefault("~/.mcaselector", "mcaselector/overlays.json", ':', "XDG_CONFIG_HOME", "XDG_CONFIG_DIRS");
+		switch (OSHelper.OS_TYPE) {
+			case MAC:
+				BASE_CACHE_DIR = new File(System.getProperty("user.home"), "Library/Caches/mcaselector");
+				BASE_LOG_DIR = new File(System.getProperty("user.home"), "Library/Logs/mcaselector");
+				BASE_CONFIG_FILE = new File(System.getProperty("user.home"), "Library/Application Support/mcaselector/settings.json");
+				BASE_OVERLAYS_FILE = new File(System.getProperty("user.home"), "Library/Application Support/mcaselector/overlays.json");
+				BASE_DEFAULT_WORLD_CONFIG_FILE = new File(System.getProperty("user.home"), "Library/Application Support/mcaselector/default_world_config.json");
+				break;
+			case WINDOWS:
+				BASE_CACHE_DIR = getEnvFilesWithDefault(BASE_DIR.getAbsolutePath(), "mcaselector/cache", ';', "LOCALAPPDATA");
+				BASE_LOG_DIR = getEnvFilesWithDefault(BASE_DIR.getAbsolutePath(), "mcaselector/log", ';', "LOCALAPPDATA");
+				BASE_CONFIG_FILE = getEnvFilesWithDefault(BASE_DIR.getAbsolutePath(), "mcaselector/settings.json", ';', "LOCALAPPDATA");
+				BASE_OVERLAYS_FILE = getEnvFilesWithDefault(BASE_DIR.getAbsolutePath(), "mcaselector/overlays.json", ';', "LOCALAPPDATA");
+				BASE_DEFAULT_WORLD_CONFIG_FILE = getEnvFilesWithDefault(BASE_DIR.getAbsolutePath(), "mcaselector/default_world_config.json", ';', "LOCALAPPDATA");
+				break;
+			default:
+				BASE_CACHE_DIR = getEnvFilesWithDefault("~/.cache", "mcaselector", ':', "XDG_CACHE_HOME", "XDG_CACHE_DIRS");
+				BASE_LOG_DIR = getEnvFilesWithDefault("~/.local/share", "mcaselector/log", ':', "XDG_DATA_HOME", "XDG_DATA_DIRS");
+				BASE_CONFIG_FILE = getEnvFilesWithDefault("~/.mcaselector", "mcaselector/settings.json", ':', "XDG_CONFIG_HOME", "XDG_CONFIG_DIRS");
+				BASE_OVERLAYS_FILE = getEnvFilesWithDefault("~/.mcaselector", "mcaselector/overlays.json", ':', "XDG_CONFIG_HOME", "XDG_CONFIG_DIRS");
+				BASE_DEFAULT_WORLD_CONFIG_FILE = getEnvFilesWithDefault("~/.mcaselector", "mcaselector/default_world_config.json", ':', "XDG_CONFIG_HOME", "XDG_CONFIG_DIRS");
 		}
 
 		if (!BASE_CACHE_DIR.exists()) {
+			//noinspection ResultOfMethodCallIgnored
 			BASE_CACHE_DIR.mkdirs();
 		}
 		if (!BASE_LOG_DIR.exists()) {
+			//noinspection ResultOfMethodCallIgnored
 			BASE_LOG_DIR.mkdirs();
 		}
-		if (!BASE_OVERLAYS_FILE.getParentFile().exists()) {
-			BASE_OVERLAYS_FILE.getParentFile().mkdirs();
+		if (!BASE_CONFIG_FILE.getParentFile().exists()) {
+			//noinspection ResultOfMethodCallIgnored
+			BASE_CONFIG_FILE.getParentFile().mkdirs();
 		}
 		Logging.setLogDir(BASE_LOG_DIR);
 	}
+
+	private static final Logger LOGGER = LogManager.getLogger(Config.class);
 
 	private static File getEnvFilesWithDefault(String def, String suffix, char divider, String... envs) {
 		File file;
@@ -118,14 +130,13 @@ public abstract class Config {
 	}
 
 	// static values
-	public static final float MAX_SCALE = 15.9999f;
+	public static final float MAX_SCALE = 63.9999f;
 	public static final float MIN_SCALE = 0.05f;
-	public static final int MIN_ZOOM_LEVEL = Bits.getMsb((int) MIN_SCALE);
-	public static final int MAX_ZOOM_LEVEL = Bits.getMsb((int) MAX_SCALE);
+	@SuppressWarnings("ConstantValue")
+	public static final int MIN_ZOOM_LEVEL = Math.max(Integer.highestOneBit((int) MIN_SCALE), 1);
+	public static final int MAX_ZOOM_LEVEL = Integer.highestOneBit((int) MAX_SCALE);
 	public static final double IMAGE_POOL_SIZE = 2.5;
 	public static final int MAX_RECENT_FILES = 16;
-
-	private static final Logger LOGGER = LogManager.getLogger(Config.class);
 
 	public abstract void save();
 
@@ -137,15 +148,19 @@ public abstract class Config {
 		try {
 			Files.writeString(file.toPath(), save(gson));
 		} catch (IOException ex) {
-			LOGGER.warn("error writing config file " + file, ex);
+			LOGGER.warn("error writing config file {}", file, ex);
 		}
 	}
 
 	protected static String loadString(File file) {
+		if (!file.exists()) {
+			LOGGER.info("config file does not exist {}", file);
+			return null;
+		}
 		try {
 			return Files.readString(file.toPath());
 		} catch (IOException ex) {
-			LOGGER.warn("error reading config file " + file, ex);
+			LOGGER.warn("error reading config file {}", file, ex);
 		}
 		return null;
 	}

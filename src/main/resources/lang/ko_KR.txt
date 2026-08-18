@@ -4,6 +4,7 @@ status.block;블록
 status.selected;선택됨
 status.queue;대기열
 status.total;총합
+status.structures;구조물
 status.overlay;오버
 menu.file;파일
 menu.view;보기
@@ -27,6 +28,12 @@ menu.view.reload;리로드
 menu.view.chunk_grid;청크 그리드
 menu.view.region_grid;지역 그리드
 menu.view.coordinates;좌표
+menu.view.coordinate_style;좌표 스타일
+menu.view.coordinate_style.dynamic;동적
+menu.view.coordinate_style.edge;가장자리
+menu.view.coordinate_style.grid;그리드
+menu.view.structure_icons;구조물
+menu.view.select_structures;구조물 선택
 menu.view.goto;이동
 menu.view.reset_zoom;줌 초기화
 menu.view.save_screenshot;스크린샷 저장
@@ -72,10 +79,14 @@ dialog.settings.rendering.smooth.smooth_rendering;부드러운 렌더링
 dialog.settings.rendering.smooth.smooth_overlays;부드러운 오버레이
 dialog.settings.rendering.background.background_pattern;배경 패턴
 dialog.settings.rendering.background;배경
+dialog.settings.rendering.zoom_level.low_detail_zoom_level;낮은 세부 정보 확대 수준
+dialog.settings.rendering.zoom_level.low_detail_color;낮은 세부 정보 색상
+dialog.settings.rendering.zoom_level;확대 수준
 dialog.settings.global.misc.mc_saves_dir;저장 할 경로
 dialog.settings.global.misc.print_debug;디버그 텍스트 출력
 dialog.settings.global.misc.show_log_file;로그 파일 열기
 dialog.settings.reset;초기화
+dialog.settings.set_default;기본값으로 설정
 dialog.settings.tab_global;글로벌
 dialog.settings.tab_processing;프로세스
 dialog.settings.tab_rendering;렌더링
@@ -90,6 +101,9 @@ dialog.settings.world.paths.entities;엔티티
 dialog.settings.rendering.layers.render_height;렌더링 거리
 dialog.settings.rendering.layers.render_layer_only;레이어만 렌더링하기
 dialog.settings.rendering.layers;레이어
+dialog.settings.rendering.structure_icons;구조물 아이콘
+dialog.settings.rendering.structure_icon_size;아이콘 크기
+dialog.settings.rendering.structure_icon_border_size;테두리 크기
 dialog.settings.rendering.layers.render_caves;동굴 렌더링
 dialog.goto.title;좌표로 이동하기
 dialog.confirmation.question;확실하신가요?
@@ -115,6 +129,7 @@ dialog.import_selection.title;.csv 에서 선택 항목 가져오기
 dialog.import_selection.header;이 세계에는 이미 선택 항목이 있습니다.\n새 선택 항목을 어떻게 가져와야 합니까?
 dialog.import_selection.overwrite;덮어쓰다
 dialog.import_selection.merge;에 추가
+dialog.import_selection.subtract;빼기
 dialog.filter_chunks.title;청크 필터
 dialog.filter_chunks.filter.add.tooltip;이 조건 아래에 새 조건을 추가합니다.
 dialog.filter_chunks.filter.delete.tooltip;이 조건을 제거합니다.
@@ -128,7 +143,8 @@ dialog.filter_chunks.export.tooltip;영향받는 모든 청크를 새 디렉터�
 dialog.filter_chunks.delete;제거하기
 dialog.filter_chunks.delete.tooltip;현재 월드에서 영향받는 모든 청크를 제거합니다.
 dialog.filter_chunks.selection_only;선택 항목에만 적용
-dialog.filter_chunks.overwrite_selection;선택 덮어쓰기
+dialog.filter_chunks.add_selection;선택 영역 추가
+dialog.filter_chunks.subtract_selection;선택 영역 빼기
 dialog.filter_chunks.selection_radius;선택 반경
 dialog.filter_chunks.tab_query;질문
 dialog.filter_chunks.tab_script;스크립트

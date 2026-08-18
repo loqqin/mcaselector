@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.*;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.image.Image;
 import net.querz.mcaselector.config.Config;
 import net.querz.mcaselector.config.ConfigProvider;
@@ -11,7 +12,9 @@ import net.querz.mcaselector.io.FileHelper;
 import net.querz.mcaselector.io.ImageHelper;
 import net.querz.mcaselector.io.db.CacheHandler;
 import net.querz.mcaselector.io.job.CachedImageLoadJob;
+import net.querz.mcaselector.io.job.RegionHeaderImageGenerator;
 import net.querz.mcaselector.io.job.RegionImageGenerator;
+import net.querz.mcaselector.selection.ChunkSet;
 import net.querz.mcaselector.util.point.Point2i;
 import net.querz.mcaselector.text.Translation;
 import net.querz.mcaselector.ui.ProgressTask;
@@ -19,6 +22,7 @@ import net.querz.mcaselector.ui.dialog.ErrorDialog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.iq80.leveldb.DBException;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -60,6 +64,27 @@ public final class ImagePool {
 			return;
 		}
 
+		// if we are at a zoom level where we only display the region's header, we try to fetch it from cache
+		if (zoomLevel >= ConfigProvider.WORLD.getRenderHeaderOnlyZoomLevel()) {
+			try {
+				ChunkSet chunks = CacheHandler.getChunks(tile.location);
+				if (chunks != null) {
+					tile.setImage(TileImage.generateImageFromChunkSet(chunks));
+					tile.setLoaded(true);
+					return;
+				}
+				RegionHeaderImageGenerator.generate(tile, (cs, uuid) -> {
+					tile.setImage(cs);
+					tile.setLoaded(true);
+					push(zoomLevel, tile.location, cs);
+					tileMap.draw();
+				}, () -> tileMap.getTilePriority(tile.getLocation()));
+				return;
+			} catch (DBException e) {
+
+			}
+		}
+
 		// if the image is already loading, we ignore it
 		if (RegionImageGenerator.isLoading(tile) || CachedImageLoadJob.isLoading(tile)) {
 			return;
@@ -69,6 +94,7 @@ public final class ImagePool {
 		Image image;
 		if ((image = pool.get(zoomLevel).get(tile.location.asLong())) != null) {
 			tile.setImage(image);
+			fetchOrParseStructures(tile, zoomLevel);
 			tile.setLoaded(true);
 			return;
 		}
@@ -86,12 +112,14 @@ public final class ImagePool {
 					// image is larger than needed
 					// scale down and set image to tile
 					tile.setImage(ImageHelper.scaleDownFXImage(image, Tile.SIZE / zl));
+					fetchOrParseStructures(tile, zoomLevel);
 					tile.setLoaded(true);
 					push(zoomLevel, tile.location, tile.image);
 					return;
 				} else {
 					// image is lower res, but we set it anyway, so we can at least display something
 					tile.setImage(image);
+					fetchOrParseStructures(tile, zoomLevel);
 					tile.setLoaded(true);
 					// don't give up here, find image in disk cache!
 					break;
@@ -99,20 +127,39 @@ public final class ImagePool {
 			}
 		}
 
-		// image in disk cache?
-		File diskCacheImageFile = FileHelper.createPNGFilePath(ConfigProvider.WORLD.getCacheDir(), zoomLevel, tile.location);
-		if (diskCacheImageFile.exists()) {
-			CachedImageLoadJob.setLoading(tile, true);
-			CachedImageLoadJob.load(tile, diskCacheImageFile, zoomLevel, zoomLevel, img -> {
-				CachedImageLoadJob.setLoading(tile, false);
+		File diskCacheImageFile;
+
+		// image in db cache if we need a zoom level >= 32?
+		if (zoomLevel >= 32) {
+			BufferedImage bImage = CacheHandler.getImage(tile.location);
+			if (bImage != null) {
+				Image img = SwingFXUtils.toFXImage(bImage, null);
 				push(zoomLevel, tile.location, img);
 				tileMap.draw();
 				if (isImageOutdated(tile.location)) {
 					discardCachedImage(tile.location);
 					tile.setLoaded(false);
 				}
-			});
-			return;
+				return;
+			}
+		} else {
+
+			// image in disk cache?
+			diskCacheImageFile = FileHelper.createPNGFilePath(ConfigProvider.WORLD.getCacheDir(), zoomLevel, tile.location);
+			if (diskCacheImageFile.exists()) {
+				CachedImageLoadJob.setLoading(tile, true);
+				CachedImageLoadJob.load(tile, diskCacheImageFile, zoomLevel, zoomLevel, img -> {
+					CachedImageLoadJob.setLoading(tile, false);
+					push(zoomLevel, tile.location, img);
+					fetchOrParseStructures(tile, zoomLevel);
+					tileMap.draw();
+					if (isImageOutdated(tile.location)) {
+						discardCachedImage(tile.location);
+						tile.setLoaded(false);
+					}
+				});
+				return;
+			}
 		}
 
 		for (int zl = 1; zl <= Config.MAX_ZOOM_LEVEL; zl *= 2) {
@@ -129,6 +176,7 @@ public final class ImagePool {
 					CachedImageLoadJob.load(tile, diskCacheImageFile, zl, zoomLevel, img -> {
 						CachedImageLoadJob.setLoading(tile, false);
 						push(zoomLevel, tile.location, img);
+						fetchOrParseStructures(tile, zoomLevel);
 						tileMap.draw();
 						if (isImageOutdated(tile.location)) {
 							discardCachedImage(tile.location);
@@ -142,6 +190,7 @@ public final class ImagePool {
 					CachedImageLoadJob.setLoading(tile, true);
 					CachedImageLoadJob.load(tile, diskCacheImageFile, zl, zl, img -> {
 						CachedImageLoadJob.setLoading(tile, false);
+						fetchOrParseStructures(tile, zoomLevel);
 						tileMap.draw();
 						if (isImageOutdated(tile.location)) {
 							discardCachedImage(tile.location);
@@ -154,18 +203,36 @@ public final class ImagePool {
 		}
 
 		RegionImageGenerator.setLoading(tile, true);
-		RegionImageGenerator.generate(tile, (img, uuid) -> {
+		RegionImageGenerator.generate(tile, (img, structures, uuid) -> {
 			tile.setImage(img);
+			tile.structures = structures;
 			tile.loaded = true;
 			RegionImageGenerator.setLoading(tile, false);
 			push(zoomLevel, tile.location, img);
-			tileMap.draw();
+			tileMap.update();
 			try {
 				CacheHandler.setFileTime(tile.location, readLastModifiedDate(tile.location));
 			} catch (DBException e) {
 				LOGGER.error("failed to cache last modified date for {}", tile.location, e);
 			}
-		}, zoomLevel, null, true, () -> tileMap.getTilePriority(tile.getLocation()));
+		}, zoomLevel, null, true, false, () -> tileMap.getTilePriority(tile.getLocation()));
+	}
+
+	private void fetchOrParseStructures(Tile tile, int zoomLevel) {
+		try {
+			Long2ObjectOpenHashMap<String[]> poi = CacheHandler.getStructureData(tile.location);
+			if (poi != null) {
+				tile.setStructures(poi);
+				tileMap.draw();
+				return;
+			}
+			RegionImageGenerator.generate(tile, (img, structures, uuid) -> {
+				tile.setStructures(structures);
+				tileMap.draw();
+			}, zoomLevel, null, true, true, null);
+		} catch (DBException | IOException e) {
+			LOGGER.warn("failed to load structures for {} from cache", tile.location, e);
+		}
 	}
 
 	public boolean isImageOutdated(Point2i region) {
@@ -293,7 +360,9 @@ public final class ImagePool {
 		RegionImageGenerator.uncacheRegionMCAFile(region);
 		for (int i = 1; i <= Config.MAX_ZOOM_LEVEL; i *= 2) {
 			File png = FileHelper.createPNGFilePath(ConfigProvider.WORLD.getCacheDir(), i, region);
-			png.delete();
+			if (!png.delete()) {
+				LOGGER.warn("failed to delete cached image {}", png);
+			}
 		}
 	}
 }

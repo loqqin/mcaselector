@@ -1,7 +1,7 @@
 package net.querz.mcaselector.tile;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import javafx.scene.image.Image;
-import net.querz.mcaselector.util.math.Bits;
 import net.querz.mcaselector.ui.Color;
 import net.querz.mcaselector.io.FileHelper;
 import net.querz.mcaselector.util.point.Point2i;
@@ -12,7 +12,7 @@ public class Tile {
 
 	public static Color REGION_GRID_COLOR = new Color(0, 0, 0, 0.5);
 	public static Color CHUNK_GRID_COLOR = new Color(0.6627451f, 0.6627451f, 0.6627451f, 0.5);
-	public static Color COORDINATES_COLOR = new Color(1, 1, 1, 0.5);
+	public static Color COORDINATES_COLOR = new Color(1, 1, 1, 1);
 	public static Color EMPTY_COLOR = new Color(0.2, 0.2, 0.2, 1);
 	public static double GRID_LINE_WIDTH = 1;
 
@@ -33,21 +33,22 @@ public class Tile {
 	Image overlay;
 	boolean overlayLoaded = false;
 
+	Long2ObjectOpenHashMap<String[]> structures = null;
+
 	public Tile(Point2i location) {
 		this.location = location;
 		longLocation = location.asLong();
 	}
 
 	public static int getZoomLevel(float scale) {
-		return Bits.getMsb((int) scale);
+		return Math.max(Integer.highestOneBit((int) scale), 1);
 	}
 
 	public boolean isVisible(TileMap tileMap) {
 		return isVisible(tileMap, 0);
 	}
 
-	// returns whether this tile is visible on screen, adding a custom radius
-	// as a threshold
+	// returns whether this tile is visible on screen, adding a custom radius as a threshold.
 	// threshold is measured in tiles
 	public boolean isVisible(TileMap tileMap, int threshold) {
 		Point2i o = tileMap.getOffset().toPoint2i();
@@ -108,6 +109,7 @@ public class Tile {
 			image.cancel();
 			if (img) {
 				image = null;
+				structures = null;
 			}
 		}
 		if (markedChunksImage != null) {
@@ -131,5 +133,18 @@ public class Tile {
 
 	public void setImage(Image image) {
 		this.image = image;
+	}
+
+	public void setStructures(Long2ObjectOpenHashMap<String[]> structures) {
+		this.structures = structures;
+	}
+
+	public String[] getStructureAt(Point2i absChunk) {
+		return structures == null ? null : structures.get(absChunk.asLong());
+	}
+
+	@Override
+	public String toString() {
+		return String.format("Tile:{location=%s,image=%s,loaded=%s,poi=%s}", location, image != null, loaded, structures != null);
 	}
 }

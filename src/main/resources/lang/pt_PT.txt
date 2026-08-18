@@ -4,6 +4,7 @@ status.block;Bloco
 status.selected;Selecionado
 status.queue;Fila
 status.total;Região total
+status.structures;estruturas
 status.overlay;sobreposição
 menu.file;Ficheiro
 menu.view;Visão
@@ -27,6 +28,12 @@ menu.view.reload;Recarregar
 menu.view.chunk_grid;Grelha de chunks
 menu.view.region_grid;Grelha de regiões
 menu.view.coordinates;Coordenadas
+menu.view.coordinate_style;Estilo de coordenadas
+menu.view.coordinate_style.dynamic;Dinâmico
+menu.view.coordinate_style.edge;Borda
+menu.view.coordinate_style.grid;Grelha
+menu.view.structure_icons;Estruturas
+menu.view.select_structures;Selecionar Estruturas
 menu.view.goto;Ir para
 menu.view.reset_zoom;Redefinir zoom
 menu.view.save_screenshot;Salvar captura de tela
@@ -72,10 +79,14 @@ dialog.settings.rendering.smooth.smooth_rendering;Renderização suave
 dialog.settings.rendering.smooth.smooth_overlays;Sobreposições suaves
 dialog.settings.rendering.background.background_pattern;Padrão de fundo
 dialog.settings.rendering.background;Fundo
+dialog.settings.rendering.zoom_level.low_detail_zoom_level;Nível de zoom de baixo detalhe
+dialog.settings.rendering.zoom_level.low_detail_color;Cor de baixo detalhe
+dialog.settings.rendering.zoom_level;Nível de zoom
 dialog.settings.global.misc.mc_saves_dir;MC salva dir
 dialog.settings.global.misc.print_debug;Imprimir mensagens de depuração
 dialog.settings.global.misc.show_log_file;Mostrar arquivo de log
 dialog.settings.reset;Repor
+dialog.settings.set_default;Definir como predefinido
 dialog.settings.tab_global;Global
 dialog.settings.tab_processing;Em processamento
 dialog.settings.tab_rendering;Renderização
@@ -90,6 +101,9 @@ dialog.settings.world.paths.entities;Entidades
 dialog.settings.rendering.layers.render_height;Altura de renderização
 dialog.settings.rendering.layers.render_layer_only;Camada de renderização apenas
 dialog.settings.rendering.layers;Camadas
+dialog.settings.rendering.structure_icons;Ícones de estruturas
+dialog.settings.rendering.structure_icon_size;Tamanho do ícone
+dialog.settings.rendering.structure_icon_border_size;Tamanho da borda
 dialog.settings.rendering.layers.render_caves;Renderizar cavernas
 dialog.goto.title;Ir para coordenadas
 dialog.confirmation.question;Tem a certeza?
@@ -115,6 +129,7 @@ dialog.import_selection.title;Importar seleção de .csv
 dialog.import_selection.header;Este mundo já tem uma seleção.\nComo a nova seleção deve ser importada?
 dialog.import_selection.overwrite;Substituir
 dialog.import_selection.merge;Adicionar
+dialog.import_selection.subtract;Subtrair
 dialog.filter_chunks.title;Filtrar chunks
 dialog.filter_chunks.filter.add.tooltip;Adicionar nova condição sobre esta.
 dialog.filter_chunks.filter.delete.tooltip;Apagar esta condição.
@@ -128,7 +143,8 @@ dialog.filter_chunks.export.tooltip;Exporta todos os chunks afetados a una nova 
 dialog.filter_chunks.delete;Apagar
 dialog.filter_chunks.delete.tooltip;Apaga todos os chunks afetados do mundo atual.
 dialog.filter_chunks.selection_only;Aplicar somente na seleção.
-dialog.filter_chunks.overwrite_selection;Sobrescrever a seleção
+dialog.filter_chunks.add_selection;Adicionar seleção
+dialog.filter_chunks.subtract_selection;Subtrair seleção
 dialog.filter_chunks.selection_radius;Raio de seleção
 dialog.filter_chunks.tab_query;Consulta
 dialog.filter_chunks.tab_script;Roteiro

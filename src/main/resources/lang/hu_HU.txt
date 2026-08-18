@@ -4,6 +4,7 @@ status.block;block
 status.selected;kijelölve
 status.queue;várólista
 status.total;összesen
+status.structures;struktúrák
 status.overlay;overlay
 menu.file;Fájl
 menu.view;Nézet
@@ -27,6 +28,12 @@ menu.view.reload;Újratöltés
 menu.view.chunk_grid;Chunk Rács
 menu.view.region_grid;Régió Rács
 menu.view.coordinates;Koordináták
+menu.view.coordinate_style;Koordináta stílus
+menu.view.coordinate_style.dynamic;Dinamikus
+menu.view.coordinate_style.edge;Szélén
+menu.view.coordinate_style.grid;Rács
+menu.view.structure_icons;Struktúrák
+menu.view.select_structures;Struktúrák kiválasztása
 menu.view.goto;Koordinátához lépés
 menu.view.reset_zoom;Alap nagyítás
 menu.view.save_screenshot;Képernyőkép mentése
@@ -72,10 +79,14 @@ dialog.settings.rendering.smooth.smooth_rendering;Simított renderelés
 dialog.settings.rendering.smooth.smooth_overlays;Simított overlay
 dialog.settings.rendering.background.background_pattern;Háttér mintája
 dialog.settings.rendering.background;Háttér
+dialog.settings.rendering.zoom_level.low_detail_zoom_level;Alacsony részletességű nagyítási szint
+dialog.settings.rendering.zoom_level.low_detail_color;Alacsony részletesség színe
+dialog.settings.rendering.zoom_level;Nagyítási szint
 dialog.settings.global.misc.mc_saves_dir;MC mentések mappája
 dialog.settings.global.misc.print_debug;Debug üzenetek kiírása
 dialog.settings.global.misc.show_log_file;Log file mutatása
 dialog.settings.reset;Alapértelmezett beállítások
+dialog.settings.set_default;Alapértelmezetté tétel
 dialog.settings.tab_global;Általános
 dialog.settings.tab_processing;Folyamatok
 dialog.settings.tab_rendering;Renderelés
@@ -90,6 +101,9 @@ dialog.settings.world.paths.entities;Entities
 dialog.settings.rendering.layers.render_height;Renderelés magassága
 dialog.settings.rendering.layers.render_layer_only;Csak az adott réteg renderelése
 dialog.settings.rendering.layers;Rétegek
+dialog.settings.rendering.structure_icons;Struktúra ikonok
+dialog.settings.rendering.structure_icon_size;Ikon mérete
+dialog.settings.rendering.structure_icon_border_size;Szegély mérete
 dialog.settings.rendering.layers.render_caves;Barlangok renderelése
 dialog.goto.title;Koordinátához lépés
 dialog.confirmation.question;Biztos vagy benne?
@@ -115,6 +129,7 @@ dialog.import_selection.title;Kijelölés importálása .csv fájlból
 dialog.import_selection.header;A világban már van egy kijelölés.\nHogyan szeretnéd importálni a kijelölést?
 dialog.import_selection.overwrite;Felülírás
 dialog.import_selection.merge;Egyesítés
+dialog.import_selection.subtract;Kivonás
 dialog.filter_chunks.title;Chunkok szűrése
 dialog.filter_chunks.filter.add.tooltip;Új feltétel hozzáadása ez alá.
 dialog.filter_chunks.filter.delete.tooltip;Feltétel törlése.
@@ -128,7 +143,8 @@ dialog.filter_chunks.export.tooltip;Exportálja a megfelelő chunkokat.
 dialog.filter_chunks.delete;Kitörlés
 dialog.filter_chunks.delete.tooltip;Kitörli a megfelelő chunkokat.
 dialog.filter_chunks.selection_only;Csak a kijelölt chunkokon
-dialog.filter_chunks.overwrite_selection;Kijelölés felülírása
+dialog.filter_chunks.add_selection;Kijelölés hozzáadása
+dialog.filter_chunks.subtract_selection;Kijelölés kivonása
 dialog.filter_chunks.selection_radius;Kijelölés sugara
 dialog.filter_chunks.tab_query;Query
 dialog.filter_chunks.tab_script;Script

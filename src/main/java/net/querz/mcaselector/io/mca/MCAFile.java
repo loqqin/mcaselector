@@ -54,10 +54,13 @@ public abstract class MCAFile<T extends Chunk> {
 			memorySegmentAsByteBufferMethod = memorySegmentClass.getMethod("asByteBuffer");
 			arenaCloseMethod = arenaClass.getMethod("close");
 			useForeignAPI = true;
-		} catch (ReflectiveOperationException e) { /* ignore */ }
+			LOGGER.info("successfully initialized foreign API");
+		} catch (ReflectiveOperationException e) {
+			LOGGER.info("failed to initialize foreign API, falling back to HeapByteBuffer");
+		}
 	}
 
-	// file name must have well formed mca file format (r.<x>.<z>.mca)
+	// file name must have well-formed mca file format (r.<x>.<z>.mca)
 	public MCAFile(File file, Function<Point2i, T> chunkConstructor) {
 		Point2i location = FileHelper.parseMCAFileName(file);
 		if (location == null) {
@@ -65,6 +68,8 @@ public abstract class MCAFile<T extends Chunk> {
 		}
 		this.location = location;
 		this.file = file;
+		this.offsets = new int[1024];
+		this.sectors = new byte[1024];
 		this.timestamps = new int[1024];
 		this.chunkConstructor = chunkConstructor;
 	}
@@ -225,7 +230,7 @@ public abstract class MCAFile<T extends Chunk> {
 
 	public void load(boolean raw) throws IOException {
 		try (FileChannel fc = FileChannel.open(file.toPath(), StandardOpenOption.READ)) {
-			if (fc.size() < 8196) {
+			if (fc.size() <= 8192) {
 				return;
 			}
 			Point2i origin = location.regionToChunk();
@@ -258,6 +263,27 @@ public abstract class MCAFile<T extends Chunk> {
 	public void loadHeader() throws IOException {
 		try (FileChannel fc = FileChannel.open(file.toPath(), StandardOpenOption.READ)) {
 			loadBuffer(fc, FileHelper.HEADER_SIZE, this::loadHeader);
+		}
+	}
+
+	public void loadOffsets() throws IOException {
+		try (FileChannel fc = FileChannel.open(file.toPath(), StandardOpenOption.READ)) {
+			loadBuffer(fc, FileHelper.HEADER_OFFSETS_SIZE, this::loadOffsets);
+		}
+	}
+
+	private void loadOffsets(ByteBuffer buf) throws IOException {
+		offsets = new int[1024];
+		sectors = null;
+		timestamps = null;
+
+		try {
+			buf.position(0);
+			for (int i = 0; i < offsets.length; i++) {
+				offsets[i] = buf.getInt() >>> 8;
+			}
+		} catch (ArrayIndexOutOfBoundsException ex) {
+			throw new IOException(ex);
 		}
 	}
 
@@ -542,6 +568,20 @@ public abstract class MCAFile<T extends Chunk> {
 
 	public boolean hasChunkIndex(Point2i location) {
 		return offsets[getChunkIndex(location)] != 0;
+	}
+
+    public boolean hasChunkIndex(int index) {
+        return offsets[index] != 0;
+    }
+
+	public ChunkSet offsetsToChunkSet() {
+		ChunkSet res = new ChunkSet();
+		for (int i = 0; i < 1024; i++) {
+			if (offsets[i] > 0) {
+				res.set(i);
+			}
+		}
+		return res;
 	}
 
 	public void setChunkAt(Point2i location, T chunk) {

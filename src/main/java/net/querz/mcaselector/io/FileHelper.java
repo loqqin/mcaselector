@@ -8,6 +8,7 @@ import net.querz.mcaselector.util.exception.ThrowingFunction;
 import net.querz.mcaselector.util.point.Point2i;
 import net.querz.mcaselector.util.property.DataProperty;
 import net.querz.mcaselector.ui.dialog.SelectWorldDialog;
+import net.querz.mcaselector.util.validation.OSHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import java.io.*;
@@ -34,6 +35,7 @@ public final class FileHelper {
 	private static final Logger LOGGER = LogManager.getLogger(FileHelper.class);
 
 	public static final int HEADER_SIZE = 8192;
+	public static final int HEADER_OFFSETS_SIZE = 4096;
 	public static final Pattern MCA_FILE_PATTERN = Pattern.compile("^r\\.-?\\d+\\.-?\\d+\\.mca$");
 	public static final Pattern REGION_GROUP_PATTERN = Pattern.compile("^r\\.(?<regionX>-?\\d+)\\.(?<regionZ>-?\\d+)\\.mca$");
 	public static final Pattern DAT_REGION_GROUP_PATTERN = Pattern.compile("^r\\.(?<regionX>-?\\d+)\\.(?<regionZ>-?\\d+)\\.dat$");
@@ -48,9 +50,8 @@ public final class FileHelper {
 	}
 
 	private static String getMCDir() {
-		String os = System.getProperty("os.name").toLowerCase();
 		String appdataDir = null;
-		if (os.contains("win")) {
+		if (OSHelper.isWindows()) {
 			String env = System.getenv("AppData");
 			File file = new File(env == null ? "" : env, ".minecraft");
 			if (file.exists()) {
@@ -286,12 +287,32 @@ public final class FileHelper {
 	public static List<File> detectDimensionDirectories(File dir) {
 		List<File> result = new ArrayList<>();
 
-		// detect overworld
+		// since 26.1 Snapshot 6 the world folder structure changed
+		File overworld = new File(dir, "dimensions/minecraft/overworld");
+		if (isValidDimension(overworld)) {
+			result.add(overworld);
+		}
+		File theNether = new File(dir, "dimensions/minecraft/the_nether");
+		if (isValidDimension(theNether)) {
+			result.add(theNether);
+		}
+		File theEnd = new File(dir, "dimensions/minecraft/the_end");
+		if (isValidDimension(theEnd)) {
+			result.add(theEnd);
+		}
+
+		// detect more dimensions in "dimensions" folder
+		File dimensions = new File(dir, "dimensions");
+		List<File> datapackDimensions = new ArrayList<>();
+		detectDatapackDimensions(dimensions, 0, datapackDimensions);
+		result.addAll(datapackDimensions);
+
+		// detect old overworld in the root folder of the world
 		if (isValidDimension(dir)) {
 			result.add(dir);
 		}
 
-		// detect nether folder and end folder first to have them at the beginning of the list
+		// detect nether folder and end folder in the root folder of the world first to have them at the beginning of the list
 		File nether = new File(dir, "DIM-1");
 		if (isValidDimension(nether)) {
 			result.add(nether);
@@ -307,11 +328,6 @@ public final class FileHelper {
 			result.addAll(Arrays.asList(customDimensions));
 		}
 
-		// detect dimensions in "dimensions" folder
-		File dimensions = new File(dir, "dimensions");
-		List<File> datapackDimensions = new ArrayList<>();
-		detectDatapackDimensions(dimensions, 0, datapackDimensions);
-		result.addAll(datapackDimensions);
 		return result;
 	}
 
@@ -321,7 +337,12 @@ public final class FileHelper {
 		if (depth >= datapackDimensionsMaxDepth) {
 			return;
 		}
-		File[] subDirs = dir.listFiles((d, name) -> d.isDirectory());
+		File[] subDirs = dir.listFiles((d, name) -> {
+			if (d.isDirectory() && depth == 1 && (name.equals("overworld") || name.equals("the_nether") || name.equals("the_end"))) {
+				return false;
+			}
+			return d.isDirectory();
+		});
 		if (subDirs == null) {
 			return;
 		}

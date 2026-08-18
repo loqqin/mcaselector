@@ -1,10 +1,12 @@
 package net.querz.mcaselector.config;
 
 import com.google.gson.*;
+import net.querz.mcaselector.config.adapter.ColorAdapter;
 import net.querz.mcaselector.config.adapter.FileAdapter;
 import net.querz.mcaselector.config.adapter.WorldDirectoriesAdapter;
 import net.querz.mcaselector.io.WorldDirectories;
 import net.querz.mcaselector.logging.GsonNamingStrategy;
+import net.querz.mcaselector.ui.Color;
 import net.querz.mcaselector.util.math.Bits;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -19,6 +21,7 @@ public class WorldConfig extends Config {
 
 	static {
 		GsonBuilder builder = new GsonBuilder();
+		builder.registerTypeAdapter(Color.class, new ColorAdapter());
 		builder.setPrettyPrinting();
 		gsonInstance = builder.create();
 	}
@@ -34,6 +37,10 @@ public class WorldConfig extends Config {
 	public static final boolean DEFAULT_SMOOTH_OVERLAYS = true;
 	public static final String DEFAULT_TILEMAP_BACKGROUND = "BLACK";
 	public static final boolean DEFAULT_SHOW_NONEXISTENT_REGIONS = true;
+	public static final int DEFAULT_STRUCTURE_ICON_SIZE = 32;
+	public static final int DEFAULT_STRUCTURE_ICON_BORDER_SIZE = 1;
+	public static final int DEFAULT_RENDER_HEADER_ONLY_ZOOM_LEVEL = 16;
+	public static final Color DEFAULT_ZOOM_LEVEL_LOD_COLOR = new Color(0, 0.64, 0, 1);
 
 	// transient values
 	private transient File regionDir = null;
@@ -55,8 +62,33 @@ public class WorldConfig extends Config {
 	private boolean smoothOverlays = DEFAULT_SMOOTH_OVERLAYS;
 	private String tileMapBackground = DEFAULT_TILEMAP_BACKGROUND;
 	private boolean showNonexistentRegions = DEFAULT_SHOW_NONEXISTENT_REGIONS;
+	private int structureIconSize = DEFAULT_STRUCTURE_ICON_SIZE;
+	private int structureIconBorderSize = DEFAULT_STRUCTURE_ICON_BORDER_SIZE;
+	private int renderHeaderOnlyZoomLevel = DEFAULT_RENDER_HEADER_ONLY_ZOOM_LEVEL;
+	private Color zoomLevelLODColor = DEFAULT_ZOOM_LEVEL_LOD_COLOR;
 
 	private static final Logger LOGGER = LogManager.getLogger(WorldConfig.class);
+
+	public WorldConfig() {}
+
+	private WorldConfig(WorldConfig cfg) {
+		if (cfg != null) {
+			this.renderHeight = cfg.renderHeight;
+			this.renderLayerOnly = cfg.renderLayerOnly;
+			this.renderCaves = cfg.renderCaves;
+			this.shade = cfg.shade;
+			this.shadeWater = cfg.shadeWater;
+			this.shadeAltitude = cfg.shadeAltitude;
+			this.smoothRendering = cfg.smoothRendering;
+			this.smoothOverlays = cfg.smoothOverlays;
+			this.tileMapBackground = cfg.tileMapBackground;
+			this.showNonexistentRegions = cfg.showNonexistentRegions;
+			this.structureIconSize = cfg.structureIconSize;
+			this.structureIconBorderSize = cfg.structureIconBorderSize;
+			this.renderHeaderOnlyZoomLevel = cfg.renderHeaderOnlyZoomLevel;
+			this.zoomLevelLODColor = cfg.zoomLevelLODColor;
+		}
+	}
 
 	public File getRegionDir() {
 		return regionDir;
@@ -170,6 +202,38 @@ public class WorldConfig extends Config {
 		this.smoothOverlays = smoothOverlays;
 	}
 
+	public int getStructureIconSize() {
+		return structureIconSize;
+	}
+
+	public void setStructureIconSize(int structureIconSize) {
+		this.structureIconSize = structureIconSize;
+	}
+
+	public int getStructureIconBorderSize() {
+		return structureIconBorderSize;
+	}
+
+	public void setStructureIconBorderSize(int structureIconBorderSize) {
+		this.structureIconBorderSize = structureIconBorderSize;
+	}
+
+	public int getRenderHeaderOnlyZoomLevel() {
+		return renderHeaderOnlyZoomLevel;
+	}
+
+	public void setRenderHeaderOnlyZoomLevel(int renderHeaderOnlyZoomLevel) {
+		this.renderHeaderOnlyZoomLevel = renderHeaderOnlyZoomLevel;
+	}
+
+	public Color getZoomLevelLODColor() {
+		return zoomLevelLODColor;
+	}
+
+	public void setZoomLevelLODColor(Color zoomLevelLODColor) {
+		this.zoomLevelLODColor = zoomLevelLODColor;
+	}
+
 	public String getTileMapBackground() {
 		return tileMapBackground;
 	}
@@ -186,9 +250,24 @@ public class WorldConfig extends Config {
 		this.showNonexistentRegions = showNonexistentRegions;
 	}
 
+	public void saveDefault() {
+		save(gsonInstance, BASE_DEFAULT_WORLD_CONFIG_FILE);
+	}
+
 	@Override
 	public void save() {
 		save(gsonInstance, new File(cacheDir, "world_settings.json"));
+	}
+
+	public static WorldConfig loadDefault() {
+		if (!BASE_DEFAULT_WORLD_CONFIG_FILE.exists() || !BASE_DEFAULT_WORLD_CONFIG_FILE.isFile()) {
+			return null;
+		}
+		String json = loadString(BASE_DEFAULT_WORLD_CONFIG_FILE);
+		if (json == null) {
+			return null;
+		}
+		return gsonInstance.fromJson(json, WorldConfig.class);
 	}
 
 	public static WorldConfig load(WorldDirectories worldDirectories, List<File> dimensionDirectories) {
@@ -200,7 +279,7 @@ public class WorldConfig extends Config {
 		String json = loadString(new File(cacheDir, "world_settings.json"));
 		WorldConfig cfg;
 		if (json == null) {
-			cfg = new WorldConfig();
+			cfg = new WorldConfig(ConfigProvider.DEFAULT_WORLD);
 		} else {
 			cfg = gsonInstance.fromJson(json, WorldConfig.class);
 		}
@@ -223,6 +302,7 @@ public class WorldConfig extends Config {
 	static {
 		GsonBuilder builder = new GsonBuilder();
 		builder.excludeFieldsWithModifiers(Modifier.STATIC);
+		builder.registerTypeAdapter(Color.class, new ColorAdapter());
 		builder.serializeNulls();
 		builder.setFieldNamingStrategy(new GsonNamingStrategy());
 		builder.registerTypeAdapter(File.class, new FileAdapter(BASE_DIR.getAbsolutePath()));
@@ -233,5 +313,9 @@ public class WorldConfig extends Config {
 	@Override
 	public String toString() {
 		return toStringGsonInstance.toJson(this);
+	}
+
+	public WorldConfig copyForSettings() {
+		return new WorldConfig(this);
 	}
 }

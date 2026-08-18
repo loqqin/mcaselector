@@ -21,6 +21,8 @@ import net.querz.mcaselector.filter.TextFilter;
 import net.querz.mcaselector.io.FileHelper;
 import net.querz.mcaselector.text.Translation;
 import net.querz.mcaselector.ui.UIFactory;
+import net.querz.mcaselector.util.validation.OSHelper;
+
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -35,12 +37,12 @@ public abstract class FilterBox extends BorderPane {
 	private Filter<?> filter;
 	private FilterBox parent;
 
-	protected Label delete = new Label("", new ImageView(deleteIcon));
-	protected Label add = new Label("", new ImageView(addIcon));
-	protected Label move = new Label("", new ImageView(burgerIcon));
-	protected ComboBox<FilterType> type = new ComboBox<>();
-	protected ComboBox<Operator> operator = new ComboBox<>();
-	protected GridPane filterOperators = new GridPane();
+	protected final Label delete = new Label("", new ImageView(deleteIcon));
+	protected final Label add = new Label("", new ImageView(addIcon));
+	protected final Label move = new Label("", new ImageView(burgerIcon));
+	protected final ComboBox<FilterType> type = new ComboBox<>();
+	protected final ComboBox<Operator> operator = new ComboBox<>();
+	protected final GridPane filterOperators = new GridPane();
 
 	private Consumer<FilterBox> updateListener;
 	private final boolean root;
@@ -53,12 +55,7 @@ public abstract class FilterBox extends BorderPane {
 	private static FilterBox currentDragDropTarget;
 	private static int currentDragDropTargetDirection;
 
-	private static final boolean USE_DRAGVIEW_OFFSET;
-
-	static {
-		String osName = System.getProperty("os.name").toLowerCase();
-		USE_DRAGVIEW_OFFSET = osName.contains("windows");
-	}
+	private static final boolean USE_DRAGVIEW_OFFSET = OSHelper.isWindows();
 
 	private static final String stylesheet = Objects.requireNonNull(FilterBox.class.getClassLoader().getResource("style/component/filter-box.css")).toExternalForm();
 

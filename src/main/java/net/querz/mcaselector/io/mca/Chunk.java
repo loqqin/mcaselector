@@ -62,17 +62,19 @@ public abstract class Chunk {
 		ExposedByteArrayOutputStream baos;
 
 		try (DataOutputStream nbtOut = switch (compressionType) {
-				case GZIP, GZIP_EXT -> new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(baos = new ExposedByteArrayOutputStream())));
-				case ZLIB, ZLIB_EXT -> new DataOutputStream(new BufferedOutputStream(new DeflaterOutputStream(baos = new ExposedByteArrayOutputStream())));
-				case LZ4, LZ4_EXT -> new DataOutputStream(new BufferedOutputStream(new LZ4BlockOutputStream(baos = new ExposedByteArrayOutputStream())));
-				case NONE, NONE_EXT, UNCOMPRESSED, UNCOMPRESSED_EXT -> new DataOutputStream(new BufferedOutputStream(baos = new ExposedByteArrayOutputStream()));
+				case GZIP, GZIP_EXT -> new DataOutputStream(new GZIPOutputStream(baos = new ExposedByteArrayOutputStream(8192)));
+				case ZLIB, ZLIB_EXT -> new DataOutputStream(new DeflaterOutputStream(baos = new ExposedByteArrayOutputStream(8192)));
+				case LZ4, LZ4_EXT -> new DataOutputStream(new LZ4BlockOutputStream(baos = new ExposedByteArrayOutputStream(8192)));
+				case NONE, NONE_EXT, UNCOMPRESSED, UNCOMPRESSED_EXT -> new DataOutputStream(baos = new ExposedByteArrayOutputStream(8192));
 			}) {
 
 			new NBTWriter().write(nbtOut, data);
 		}
 
-		// save mcc file if chunk doesn't fit in mca file
-		if (baos.size() > 1048576) {
+		// if the return value (baos.size() + 5) would result in a sector count > 255 we write the data to a .mcc file
+		// to avoid a byte overflow in the .mca file header
+		// 4096 * 255 - 5
+		if (baos.size() > 1044475) {
 			// if the chunk's version is below 2203, we throw an exception instead
 			IntTag dataVersion = data.getIntTag("DataVersion");
 			if (dataVersion == null || dataVersion.asInt() < 2203) {

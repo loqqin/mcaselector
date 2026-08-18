@@ -23,6 +23,7 @@ public enum Translation {
 	STATUS_SELECTED("status.selected"),
 	STATUS_QUEUE("status.queue"),
 	STATUS_TOTAL("status.total"),
+	STATUS_STRUCTURES("status.structures"),
 	STATUS_OVERLAY("status.overlay"),
 	MENU_FILE("menu.file"),
 	MENU_VIEW("menu.view"),
@@ -46,6 +47,12 @@ public enum Translation {
 	MENU_VIEW_CHUNK_GRID("menu.view.chunk_grid"),
 	MENU_VIEW_REGION_GRID("menu.view.region_grid"),
 	MENU_VIEW_COORDINATES("menu.view.coordinates"),
+	MENU_VIEW_COORDINATE_STYLE("menu.view.coordinate_style"),
+	MENU_VIEW_COORDINATE_STYLE_DYNAMIC("menu.view.coordinate_style.dynamic"),
+	MENU_VIEW_COORDINATE_STYLE_EDGE("menu.view.coordinate_style.edge"),
+	MENU_VIEW_COORDINATE_STYLE_GRID("menu.view.coordinate_style.grid"),
+	MENU_VIEW_STRUCTURE_ICONS("menu.view.structure_icons"),
+	MENU_VIEW_SELECT_STRUCTURES("menu.view.select_structures"),
 	MENU_VIEW_GOTO("menu.view.goto"),
 	MENU_VIEW_RESET_ZOOM("menu.view.reset_zoom"),
 	MENU_VIEW_SAVE_SCREENSHOT("menu.view.save_screenshot"),
@@ -91,10 +98,14 @@ public enum Translation {
 	DIALOG_SETTINGS_RENDERING_SMOOTH_SMOOTH_OVERLAYS("dialog.settings.rendering.smooth.smooth_overlays"),
 	DIALOG_SETTINGS_RENDERING_BACKGROUND_BACKGROUND_PATTERN("dialog.settings.rendering.background.background_pattern"),
 	DIALOG_SETTINGS_RENDERING_BACKGROUND("dialog.settings.rendering.background"),
+	DIALOG_SETTINGS_RENDERING_ZOOM_LEVEL_LOD("dialog.settings.rendering.zoom_level.low_detail_zoom_level"),
+	DIALOG_SETTINGS_RENDERING_ZOOM_LEVEL_COLOR("dialog.settings.rendering.zoom_level.low_detail_color"),
+	DIALOG_SETTINGS_RENDERING_ZOOM_LEVEL("dialog.settings.rendering.zoom_level"),
 	DIALOG_SETTINGS_GLOBAL_MISC_MC_SAVES_DIR("dialog.settings.global.misc.mc_saves_dir"),
 	DIALOG_SETTINGS_GLOBAL_MISC_PRINT_DEBUG("dialog.settings.global.misc.print_debug"),
 	DIALOG_SETTINGS_GLOBAL_MISC_SHOW_LOG_FILE("dialog.settings.global.misc.show_log_file"),
 	DIALOG_SETTINGS_RESET("dialog.settings.reset"),
+	DIALOG_SETTINGS_SET_DEFAULT("dialog.settings.set_default"),
 	DIALOG_SETTINGS_TAB_GLOBAL("dialog.settings.tab_global"),
 	DIALOG_SETTINGS_TAB_PROCESSING("dialog.settings.tab_processing"),
 	DIALOG_SETTINGS_TAB_RENDERING("dialog.settings.tab_rendering"),
@@ -109,6 +120,9 @@ public enum Translation {
 	DIALOG_SETTINGS_RENDERING_LAYERS_RENDER_HEIGHT("dialog.settings.rendering.layers.render_height"),
 	DIALOG_SETTINGS_RENDERING_LAYERS_RENDER_LAYER_ONLY("dialog.settings.rendering.layers.render_layer_only"),
 	DIALOG_SETTINGS_RENDERING_LAYERS("dialog.settings.rendering.layers"),
+	DIALOG_SETTINGS_RENDERING_STRUCTURE_ICONS("dialog.settings.rendering.structure_icons"),
+	DIALOG_SETTINGS_RENDERING_STRUCTURE_ICON_SIZE("dialog.settings.rendering.structure_icon_size"),
+	DIALOG_SETTINGS_RENDERING_STRUCTURE_ICON_BORDER_SIZE("dialog.settings.rendering.structure_icon_border_size"),
 	DIALOG_SETTINGS_RENDERING_LAYERS_RENDER_CAVES("dialog.settings.rendering.layers.render_caves"),
 	DIALOG_GOTO_TITLE("dialog.goto.title"),
 	DIALOG_CONFIRMATION_QUESTION("dialog.confirmation.question"),
@@ -134,6 +148,7 @@ public enum Translation {
 	DIALOG_IMPORT_SELECTION_HEADER("dialog.import_selection.header"),
 	DIALOG_IMPORT_SELECTION_OVERWRITE("dialog.import_selection.overwrite"),
 	DIALOG_IMPORT_SELECTION_MERGE("dialog.import_selection.merge"),
+	DIALOG_IMPORT_SELECTION_SUBTRACT("dialog.import_selection.subtract"),
 	DIALOG_FILTER_CHUNKS_TITLE("dialog.filter_chunks.title"),
 	DIALOG_FILTER_CHUNKS_FILTER_ADD_TOOLTIP("dialog.filter_chunks.filter.add.tooltip"),
 	DIALOG_FILTER_CHUNKS_FILTER_DELETE_TOOLTIP("dialog.filter_chunks.filter.delete.tooltip"),
@@ -147,7 +162,8 @@ public enum Translation {
 	DIALOG_FILTER_CHUNKS_DELETE("dialog.filter_chunks.delete"),
 	DIALOG_FILTER_CHUNKS_DELETE_TOOLTIP("dialog.filter_chunks.delete.tooltip"),
 	DIALOG_FILTER_CHUNKS_SELECTION_ONLY("dialog.filter_chunks.selection_only"),
-	DIALOG_FILTER_CHUNKS_OVERWRITE_SELECTION("dialog.filter_chunks.overwrite_selection"),
+	DIALOG_FILTER_CHUNKS_ADD_SELECTION("dialog.filter_chunks.add_selection"),
+	DIALOG_FILTER_CHUNKS_SUBTRACT_SELECTION("dialog.filter_chunks.subtract_selection"),
 	DIALOG_FILTER_CHUNKS_SELECTION_RADIUS("dialog.filter_chunks.selection_radius"),
 	DIALOG_FILTER_CHUNKS_TAB_QUERY("dialog.filter_chunks.tab_query"),
 	DIALOG_FILTER_CHUNKS_TAB_SCRIPT("dialog.filter_chunks.tab_script"),
@@ -221,23 +237,27 @@ public enum Translation {
 
 	private static final Logger LOGGER = LogManager.getLogger(Translation.class);
 
-	private static final Set<Locale> availableLanguages = new HashSet<>();
+	private static final Set<Locale> availableLanguages = new LinkedHashSet<>();
 
 	private static final Pattern languageFilePattern = Pattern.compile("^(?<locale>-?(?<language>-?[a-z]{2})_(?<country>-?[A-Z]{2}))\\.txt$");
 
 	static {
 		String[] langFiles = getResourceListing(Translation.class, "lang");
 		if (langFiles != null) {
+			List<Locale> locales = new ArrayList<>(langFiles.length);
 			for (String langFile : langFiles) {
 				Matcher matcher = languageFilePattern.matcher(langFile);
 				if (matcher.matches()) {
 					String language = matcher.group("language");
 					String country = matcher.group("country");
-					availableLanguages.add(Locale.of(language, country));
+					locales.add(Locale.of(language, country));
 				} else {
 					LOGGER.error("invalid language file: {}", langFile);
 				}
 			}
+			// sort by their endonym display name
+			locales.sort(Comparator.comparing(l -> l.getDisplayName(l).toLowerCase()));
+			availableLanguages.addAll(locales);
 		}
 	}
 
@@ -300,6 +320,10 @@ public enum Translation {
 
 	public static Set<Locale> getAvailableLanguages() {
 		return availableLanguages;
+	}
+
+	public static boolean isLanguageAvailable(Locale locale) {
+		return locale != null && availableLanguages.contains(locale);
 	}
 
 	private static void setTranslation(String key, String translation) {

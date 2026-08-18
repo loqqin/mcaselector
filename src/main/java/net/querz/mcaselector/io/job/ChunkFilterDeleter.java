@@ -88,7 +88,7 @@ public final class ChunkFilterDeleter {
 			} catch (Exception ex) {
               ex.printStackTrace();
 				progressChannel.incrementProgress(getRegionDirectories().getLocationAsFileName());
-				LOGGER.warn("error deleting chunk indices in {}", getRegionDirectories().getLocationAsFileName());
+				LOGGER.warn("error deleting chunk indices in {}", getRegionDirectories().getLocationAsFileName(), ex);
 			}
 			return true;
 		}
